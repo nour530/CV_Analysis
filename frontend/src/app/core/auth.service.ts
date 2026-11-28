@@ -16,6 +16,7 @@ import {
 import { API_BASE_URL } from './api.config';
 import { ApiError, toApiError } from './api-error';
 import {
+  AcceptedResponse,
   AuthResponse,
   AuthUser,
   LoginRequest,
@@ -196,6 +197,61 @@ export class AuthService {
         new_password: newPassword,
       })
       .pipe(
+        catchError((error: unknown) => throwError(() => toApiError(error))),
+      );
+  }
+
+  /** Ask for a reset link. The answer is the same whether or not the account exists. */
+  requestPasswordReset(email: string): Observable<string> {
+    return this.http
+      .post<AcceptedResponse>(`${this.baseUrl}${API_PREFIX}/auth/password-reset/request`, {
+        email,
+      })
+      .pipe(
+        timeout(AUTH_TIMEOUT_MS),
+        map((response) => response.message),
+        catchError((error: unknown) => throwError(() => toApiError(error))),
+      );
+  }
+
+  /** Set a new password with the emailed link. Every session is signed out, this one too. */
+  confirmPasswordReset(token: string, newPassword: string): Observable<void> {
+    return this.http
+      .post<void>(`${this.baseUrl}${API_PREFIX}/auth/password-reset/confirm`, {
+        token,
+        new_password: newPassword,
+      })
+      .pipe(
+        timeout(AUTH_TIMEOUT_MS),
+        map(() => undefined),
+        tap(() => this.clearSession()),
+        catchError((error: unknown) => throwError(() => toApiError(error))),
+      );
+  }
+
+  /** Confirm the email address with the emailed link. */
+  verifyEmail(token: string): Observable<void> {
+    return this.http
+      .post<void>(`${this.baseUrl}${API_PREFIX}/auth/verify-email`, { token })
+      .pipe(
+        timeout(AUTH_TIMEOUT_MS),
+        map(() => undefined),
+        tap(() => {
+          const user = this.userState();
+          if (user) {
+            this.userState.set({ ...user, email_verified: true });
+          }
+        }),
+        catchError((error: unknown) => throwError(() => toApiError(error))),
+      );
+  }
+
+  /** Send a new confirmation link to the signed-in user's email. */
+  resendVerification(): Observable<string> {
+    return this.http
+      .post<AcceptedResponse>(`${this.baseUrl}${API_PREFIX}/auth/verify-email/resend`, {})
+      .pipe(
+        map((response) => response.message),
         catchError((error: unknown) => throwError(() => toApiError(error))),
       );
   }

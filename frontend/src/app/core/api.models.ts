@@ -29,7 +29,13 @@ export interface AuthUser {
   full_name: string;
   email: string;
   is_active: boolean;
+  /** False until the user opens the confirmation link sent to their email. */
+  email_verified?: boolean;
   created_at: string;
+}
+
+export interface AcceptedResponse {
+  message: string;
 }
 
 export interface AuthResponse {

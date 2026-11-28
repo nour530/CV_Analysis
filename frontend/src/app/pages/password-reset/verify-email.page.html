@@ -1,0 +1,49 @@
+<main class="auth-page auth-page--single">
+  <section class="auth-shell" aria-labelledby="verify-title">
+    <a class="auth-brand" routerLink="/" aria-label="JobMatch AI home">
+      <span class="auth-brand__mark" aria-hidden="true">JM</span>
+      <strong>JobMatch AI</strong>
+    </a>
+
+    <div class="auth-card">
+      <h1 id="verify-title">Confirm your email</h1>
+
+      @switch (state()) {
+        @case ('checking') {
+          <p class="auth-copy" role="status">
+            <span class="spinner" aria-hidden="true"></span> Confirming your email…
+          </p>
+        }
+        @case ('done') {
+          <div class="alert alert--success" role="status">
+            <app-icon name="check" [size]="18" />
+            <p>Your email is confirmed.</p>
+          </div>
+        }
+        @case ('invalid') {
+          <div class="alert alert--error" role="alert">
+            <app-icon name="alert" [size]="18" />
+            <p>
+              This confirmation link is invalid, already used, or older than 48 hours. Sign in
+              and send a new one from Settings.
+            </p>
+          </div>
+        }
+        @default {
+          <div class="alert alert--error" role="alert">
+            <app-icon name="alert" [size]="18" />
+            <p>{{ failure() }} Open the link again in a moment.</p>
+          </div>
+        }
+      }
+
+      @if (state() !== 'checking') {
+        @if (auth.isAuthenticated()) {
+          <a class="btn btn--primary auth-submit" routerLink="/dashboard">Go to your home page</a>
+        } @else {
+          <a class="btn btn--primary auth-submit" routerLink="/login">Sign in</a>
+        }
+      }
+    </div>
+  </section>
+</main>

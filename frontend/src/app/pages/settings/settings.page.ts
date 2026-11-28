@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CareerDomain, Occupation } from '../../core/career.models';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -88,6 +88,9 @@ export class SettingsPage {
   readonly clearing = signal(false);
   readonly exporting = signal(false);
   readonly deleting = signal(false);
+  readonly resending = signal(false);
+  /** Only an explicit false: older sessions without the field show nothing. */
+  readonly emailUnverified = computed(() => this.auth.user()?.email_verified === false);
   readonly deletePassword = signal('');
   readonly deleteConfirmed = signal(false);
   readonly feedback = signal('');
@@ -192,6 +195,23 @@ export class SettingsPage {
       allowRemoteAnalysis: false,
     });
     this.savePreferences();
+  }
+
+  resendVerification(): void {
+    this.resending.set(true);
+    this.auth
+      .resendVerification()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (message) => {
+          this.showFeedback(message, 'success');
+          this.resending.set(false);
+        },
+        error: (error: unknown) => {
+          this.showFeedback(toApiError(error).message, 'error');
+          this.resending.set(false);
+        },
+      });
   }
 
   saveProfile(): void {
