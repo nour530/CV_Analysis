@@ -216,16 +216,10 @@
 
         <div class="alert alert--info">
           <app-icon name="info" [size]="18" />
-          @if (loaded.job.source_label) {
-            <p>
-              Published by the employer via {{ loaded.job.source_label }}. Apply on
-              the employer's site; JobMatch AI does not submit applications.
-            </p>
-          } @else {
-            <p>
-              This is a sample role used for demonstration.
-            </p>
-          }
+          <p>
+            Published by the employer{{ loaded.job.source_label ? ' via ' + loaded.job.source_label : '' }}.
+            Apply on the employer's site; JobMatch AI does not submit applications.
+          </p>
         </div>
       </aside>
     </div>

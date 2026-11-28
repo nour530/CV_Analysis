@@ -69,10 +69,12 @@ The output is one JSON line with per-source counts and errors. The exit code is
 
 `JOBS_CATALOG_SOURCE` controls where the API reads jobs from:
 
-- `database` (Docker Compose default): only synced postings.
-- `auto` (local default): synced postings, or the research dataset while none
-  have been synced yet.
-- `dataset`: the research dataset only (tests, offline work).
+- `database` (the default everywhere): only real postings synced from the
+  employers in `data/job_sources.json`. Until the first sync, the job list is
+  empty and the jobs page says so; the research dataset is never shown in its
+  place. Run `python -m app.cli sync-jobs` once after setting up a new database.
+- `dataset`: the research dataset only (tests and offline research).
+- `auto`: accepted so older `.env` files keep working; it now means `database`.
 
 The API caches the catalog and checks the database every
 `JOBS_CATALOG_REFRESH_SECONDS` (default 300). The catalog and its TF-IDF fit

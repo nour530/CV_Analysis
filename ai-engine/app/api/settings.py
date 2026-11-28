@@ -16,7 +16,10 @@ class APIConfigurationError(RuntimeError):
 AI_ENGINE_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_JOBS_FEATURES_PATH = AI_ENGINE_DIR / "data" / "features" / "job_features.csv"
 DEFAULT_JOB_SOURCES_PATH = AI_ENGINE_DIR / "data" / "job_sources.json"
-JOB_CATALOG_SOURCES = ("auto", "database", "dataset")
+# "database": real postings synced from employers (the default). "dataset": the
+# research dataset, for tests and offline research only. "auto" is kept so older
+# .env files still start; it now means "database" and never falls back.
+JOB_CATALOG_SOURCES = ("database", "dataset", "auto")
 
 AppEnvironment = Literal["development", "test", "production"]
 RateLimitBackendName = Literal["memory", "redis"]
@@ -208,7 +211,7 @@ class APISettings:
     app_env: AppEnvironment = "development"
     api_prefix: str = "/api/v1"
     jobs_features_path: Path = DEFAULT_JOBS_FEATURES_PATH
-    jobs_catalog_source: str = "auto"
+    jobs_catalog_source: str = "database"
     jobs_catalog_refresh_seconds: int = 300
     job_sources_path: Path = DEFAULT_JOB_SOURCES_PATH
     allow_remote_llm_analysis: bool = False
@@ -272,11 +275,13 @@ class APISettings:
         app_env = read_app_environment(env)
         jobs_path = (env.get("JOBS_FEATURES_PATH") or "").strip()
         sources_path = (env.get("JOB_SOURCES_PATH") or "").strip()
-        catalog_source = (env.get("JOBS_CATALOG_SOURCE") or "auto").strip().casefold()
+        catalog_source = (env.get("JOBS_CATALOG_SOURCE") or "database").strip().casefold()
         if catalog_source not in JOB_CATALOG_SOURCES:
             raise APIConfigurationError(
-                "JOBS_CATALOG_SOURCE must be one of: auto, database, dataset."
+                "JOBS_CATALOG_SOURCE must be database (real postings) or dataset (tests only)."
             )
+        if catalog_source == "auto":
+            catalog_source = "database"
         api_prefix = (env.get("API_PREFIX") or "/api/v1").strip()
         if not api_prefix.startswith("/"):
             raise APIConfigurationError("API_PREFIX must start with '/'.")

@@ -48,12 +48,11 @@ export class JobsPage {
 
   readonly cityOptions = signal<FacetValue[]>([]);
   readonly workplaceOptions = signal<FacetValue[]>([]);
-  readonly liveCatalog = signal(false);
   readonly postedAgo = postedAgo;
-  readonly liveDescription =
+  readonly description =
     'Current openings from real employers, refreshed every few hours. Filter by city or work mode, then match your CV or apply directly.';
-  readonly datasetDescription =
-    'Search the role catalog, filter by category, and inspect the requirements behind each match.';
+  /** Whether the last list request had any filter, so an empty result can say why. */
+  readonly filtered = signal(false);
   readonly workplaceLabel = workplaceLabel;
 
   readonly jobs = signal<JobSummary[]>([]);
@@ -127,7 +126,6 @@ export class JobsPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (facets) => {
-          this.liveCatalog.set(facets.live);
           this.cityOptions.set(facets.cities.slice(0, 30));
           this.workplaceOptions.set(
             facets.workplaces.filter((item) => item.value !== 'unknown'),
@@ -171,6 +169,8 @@ export class JobsPage {
     this.loading.set(true);
     this.error.set(null);
     this.offset.set(Math.max(0, offset));
+    const { q, category, location, workplace } = this.form.getRawValue();
+    this.filtered.set([q, category, location, workplace].some((value) => value.trim() !== ''));
 
     this.api
       .listJobs({
