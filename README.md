@@ -97,8 +97,9 @@ venv/Scripts/python.exe -m app.cli sync-jobs
 
 This fetches current Tunisian job postings from the employer job-board APIs
 listed in `ai-engine/data/job_sources.json` (SmartRecruiters, Recruitee, Lever,
-Ashby, plus remote jobs from Remotive). Until the first sync, the API falls back
-to the research dataset. See `ai-engine/docs/real-jobs.md`.
+Ashby, plus remote jobs from Remotive). The app only shows real postings: until
+the first sync the job list is empty, and the jobs page says so. See
+`ai-engine/docs/real-jobs.md`.
 
 ## Docker Compose deployment
 

@@ -383,12 +383,21 @@ def test_jobs_api_serves_live_postings(tmp_path) -> None:
         assert "Power BI" in detail.json()["description"]
 
 
-def test_auto_mode_falls_back_to_dataset_until_jobs_are_synced(tmp_path) -> None:
-    settings = APISettings(jobs_catalog_source="auto")
+@pytest.mark.parametrize("source", ["database", "auto"])
+def test_users_never_see_the_research_dataset_in_place_of_real_jobs(source) -> None:
+    """With no postings synced, the jobs list is empty rather than filled with
+    the research dataset; "auto" from an older .env behaves the same."""
+    settings = APISettings.from_env({"APP_ENV": "test", "JOBS_CATALOG_SOURCE": source})
+    assert settings.jobs_catalog_source == "database"
     app.dependency_overrides[get_api_settings] = lambda: settings
     with TestClient(app) as client:
-        facets = client.get("/api/v1/jobs/facets").json()
-        assert facets["live"] is False and facets["total"] > 0
+        assert client.get("/api/v1/jobs").json()["total"] == 0
+        assert client.get("/api/v1/jobs/facets").json()["total"] == 0
+
+
+def test_real_postings_are_the_default_source() -> None:
+    assert APISettings().jobs_catalog_source == "database"
+    assert APISettings.from_env({"APP_ENV": "test"}).jobs_catalog_source == "database"
 
 
 def test_settings_reject_unknown_catalog_source() -> None:

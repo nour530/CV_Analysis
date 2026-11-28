@@ -103,14 +103,12 @@ def reset_job_catalog_cache() -> None:
 def get_job_catalog(
     settings: APISettings = Depends(get_api_settings),
 ) -> JobCatalog:
-    """Return real synchronised jobs; ``auto`` falls back to the research
-    dataset only while no postings have been synchronised yet."""
+    """Return the real job postings synced from employers. With no postings
+    synced yet the catalog is empty: the research dataset is never shown to
+    users in its place. ``dataset`` serves it on purpose, for tests and research."""
     if settings.jobs_catalog_source == "dataset":
         return _catalog_for_path(str(settings.jobs_features_path))
-    live = _LIVE_CATALOG.get(settings.jobs_catalog_refresh_seconds)
-    if settings.jobs_catalog_source == "auto" and len(live) == 0:
-        return _catalog_for_path(str(settings.jobs_features_path))
-    return live
+    return _LIVE_CATALOG.get(settings.jobs_catalog_refresh_seconds)
 
 
 @lru_cache(maxsize=4)

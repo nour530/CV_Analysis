@@ -1,7 +1,7 @@
 <div class="page">
   <app-page-header
-    [title]="liveCatalog() ? 'Jobs in Tunisia' : 'Job Explorer'"
-    [description]="liveCatalog() ? liveDescription : datasetDescription"
+    title="Jobs in Tunisia"
+    [description]="description"
   >
     <a class="btn btn--secondary" routerLink="/cv">
       <app-icon name="cv" [size]="17" />
@@ -93,6 +93,12 @@
       variant="loading"
       title="Loading jobs"
       message="Fetching the latest openings…"
+    />
+  } @else if (!jobs().length && !filtered()) {
+    <app-state-panel
+      variant="empty"
+      title="No openings right now"
+      message="Jobs come straight from employers' job boards and refresh every few hours. Check back soon."
     />
   } @else if (!jobs().length) {
     <app-state-panel

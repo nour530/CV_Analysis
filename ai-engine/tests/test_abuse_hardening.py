@@ -83,6 +83,7 @@ def client_factory(catalog_path):
     def _create(**overrides) -> TestClient:
         options = {
             "jobs_features_path": catalog_path,
+            "jobs_catalog_source": "dataset",
             "default_recommendation_limit": 3,
             "max_recommendation_limit": 10,
             "default_candidate_pool_size": 3,

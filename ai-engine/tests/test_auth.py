@@ -63,7 +63,7 @@ def client_factory(catalog_path):
     clients: list[TestClient] = []
 
     def _create(**overrides) -> TestClient:
-        options = {"jobs_features_path": catalog_path}
+        options = {"jobs_features_path": catalog_path, "jobs_catalog_source": "dataset"}
         options.update(overrides)
         settings = APISettings(**options)
         app.dependency_overrides[get_api_settings] = lambda: settings

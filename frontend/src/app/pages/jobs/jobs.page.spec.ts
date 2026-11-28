@@ -87,9 +87,27 @@ describe('JobsPage', () => {
     expect(page.categoryOptions()).toContain('Data Science');
   });
 
+  it('says there are no openings yet when the unfiltered list is empty', () => {
+    api.listJobs.mockImplementation(() => of({ ...JOB_LIST, jobs: [], total: 0 }));
+    page.load(0);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No openings right now');
+    expect(text).not.toContain('Clear filters');
+  });
+
+  it('offers to clear filters when a filtered search finds nothing', () => {
+    api.listJobs.mockImplementation(() => of({ ...JOB_LIST, jobs: [], total: 0 }));
+    page.form.controls.q.setValue('astronaut');
+    page.search();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No jobs match these filters');
+    expect(text).toContain('Clear filters');
+  });
+
   it('loads city and work-mode filters from facets', () => {
     expect(api.getJobFacets).toHaveBeenCalled();
-    expect(page.liveCatalog()).toBe(true);
     expect(page.cityOptions().map((item) => item.value)).toEqual(['Tunis', 'Sousse']);
     expect(page.workplaceOptions().map((item) => item.value)).toEqual(['onsite', 'remote']);
     expect(page.categoryOptions()).toContain('Engineering');
