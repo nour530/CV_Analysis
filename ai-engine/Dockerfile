@@ -26,6 +26,12 @@ COPY data/job_sources.json ./data/job_sources.json
 COPY data/esco ./data/esco
 COPY data/models ./data/models
 
+# Set by the release workflow from the git tag; reported by /health and to Sentry.
+ARG APP_VERSION=dev
+ENV API_VERSION=${APP_VERSION}
+LABEL org.opencontainers.image.source="https://github.com/nour530/CV_Analysis" \
+      org.opencontainers.image.version="${APP_VERSION}"
+
 RUN mkdir -p /app/data \
     && chown -R jobmatch:jobmatch /app
 
