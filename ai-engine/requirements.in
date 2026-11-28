@@ -16,3 +16,4 @@ email-validator>=2.2,<3
 psycopg[binary]>=3.2,<4
 redis>=6.4,<7
 anthropic>=1.17,<2
+sentry-sdk>=2.20,<3  # error tracking; off until SENTRY_DSN is set
