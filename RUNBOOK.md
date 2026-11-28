@@ -52,6 +52,13 @@ docker compose up -d --no-build
 docker compose ps
 ```
 
+If the release notes say skill extraction changed, run one sync that also re-files the skills
+of the jobs already stored:
+
+```bash
+docker compose run --rm job-sync python -m app.cli sync-jobs --refresh-skills
+```
+
 Then check the service (table above). Write down the previous version: it is the rollback
 target.
 

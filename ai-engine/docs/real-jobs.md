@@ -44,7 +44,7 @@ the default sync interval is 6 hours.
 python -m app.cli sync-jobs              # fetch every source once
 python -m app.cli sync-jobs --dry-run    # fetch and report, save nothing
 python -m app.cli sync-jobs --only lever # one source type or type:company
-python -m app.cli sync-jobs --refresh-skills  # re-extract skills after a dictionary change
+python -m app.cli sync-jobs --refresh-skills  # re-extract skills after a dictionary or extraction change
 python -m app.cli sync-jobs --loop-seconds 21600  # repeat every 6 hours
 ```
 

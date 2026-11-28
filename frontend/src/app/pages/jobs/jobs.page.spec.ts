@@ -96,6 +96,21 @@ describe('JobsPage', () => {
     expect(text).not.toContain('Clear filters');
   });
 
+  it('shows mentioned skills when a posting lists none as required', () => {
+    api.listJobs.mockImplementation(() =>
+      of({
+        ...JOB_LIST,
+        jobs: [{ ...JOB, required_skills: [], preferred_skills: [], other_skills: ['English', 'French'] }],
+        total: 1,
+      }),
+    );
+    page.load(0);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('English');
+    expect(text).not.toContain('No skills detected');
+  });
+
   it('offers to clear filters when a filtered search finds nothing', () => {
     api.listJobs.mockImplementation(() => of({ ...JOB_LIST, jobs: [], total: 0 }));
     page.form.controls.q.setValue('astronaut');

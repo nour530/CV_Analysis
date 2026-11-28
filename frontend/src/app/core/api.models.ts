@@ -226,6 +226,8 @@ export interface JobSummary {
   description_excerpt: string;
   required_skills: string[];
   preferred_skills: string[];
+  /** Skills the posting mentions without saying whether they are required. */
+  other_skills?: string[];
   company?: string | null;
   company_logo_url?: string | null;
   location?: string | null;

@@ -23,6 +23,7 @@ def job_summary(job: CatalogJob) -> JobSummary:
         description_excerpt=job.description_excerpt,
         required_skills=list(job.required_skills[:JOB_SUMMARY_ITEM_LIMIT]),
         preferred_skills=list(job.preferred_skills[:JOB_SUMMARY_ITEM_LIMIT]),
+        other_skills=list(job.other_skills[:JOB_SUMMARY_ITEM_LIMIT]),
         company=job.company,
         company_logo_url=job.company_logo_url,
         location=job.location,

@@ -67,3 +67,36 @@ def join_sections(*sections: tuple[str | None, str | None]) -> str:
             continue
         blocks.append(f"{heading}\n{text}" if heading else text)
     return "\n\n".join(blocks)
+
+
+# Job boards name the same contract types differently ("FullTime",
+# "fulltime_permanent", "full_time"); people should see one label for each.
+_EMPLOYMENT_LABELS = {
+    "fulltime": "Full-time",
+    "fulltimepermanent": "Full-time",
+    "permanent": "Full-time",
+    "cdi": "Full-time",
+    "fulltimefixedterm": "Fixed-term",
+    "fixedterm": "Fixed-term",
+    "temporary": "Fixed-term",
+    "cdd": "Fixed-term",
+    "parttime": "Part-time",
+    "parttimepermanent": "Part-time",
+    "intern": "Internship",
+    "internship": "Internship",
+    "stage": "Internship",
+    "contract": "Contract",
+    "contractor": "Contract",
+    "freelance": "Freelance",
+}
+
+
+def employment_label(value: str | None) -> str | None:
+    """A readable contract type, or None when the board gave none."""
+    if not value or not value.strip():
+        return None
+    key = re.sub(r"[^a-z]", "", value.casefold())
+    if key in _EMPLOYMENT_LABELS:
+        return _EMPLOYMENT_LABELS[key]
+    text = " ".join(value.replace("_", " ").split())
+    return text[:1].upper() + text[1:]
