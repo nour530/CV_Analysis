@@ -20,6 +20,7 @@ from app.core.logging import (
     install_request_id_log_attribute,
     log_operational_event,
 )
+from app.core.monitoring import init_error_tracking
 from app.core.rate_limit import RATE_LIMITER, configure_rate_limiter
 from app.core.request_context import (
     REQUEST_ID_HEADER,
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     )
     configure_security_logging()
     validate_deployment_configuration(settings, auth_settings)
+    init_error_tracking(environment=settings.app_env, release=settings.app_version)
     configure_rate_limiter(settings=settings)
     sensitive_path_prefixes = tuple(
         f"{settings.api_prefix}/{name}"

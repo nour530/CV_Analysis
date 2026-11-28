@@ -42,6 +42,7 @@ services:
       - jobmatch
 
   migrate:
+    image: ${JOBMATCH_IMAGE_PREFIX:-jobmatch}/jobmatch-backend:${JOBMATCH_VERSION:-local}
     build:
       context: ./ai-engine
     command: ["alembic", "upgrade", "head"]
@@ -56,6 +57,7 @@ services:
       - jobmatch
 
   backend:
+    image: ${JOBMATCH_IMAGE_PREFIX:-jobmatch}/jobmatch-backend:${JOBMATCH_VERSION:-local}
     build:
       context: ./ai-engine
     environment:
@@ -86,6 +88,17 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+      # Email for password reset and confirmation links; off until SMTP_HOST is set.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      # Error tracking; off until SENTRY_DSN is set.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
     depends_on:
       db:
         condition: service_healthy
@@ -106,6 +119,7 @@ services:
       - jobmatch
 
   job-sync:
+    image: ${JOBMATCH_IMAGE_PREFIX:-jobmatch}/jobmatch-backend:${JOBMATCH_VERSION:-local}
     build:
       context: ./ai-engine
     # Fetches real job postings from the employer job-board APIs listed in
@@ -133,6 +147,7 @@ services:
       - jobmatch
 
   maintenance:
+    image: ${JOBMATCH_IMAGE_PREFIX:-jobmatch}/jobmatch-backend:${JOBMATCH_VERSION:-local}
     build:
       context: ./ai-engine
     # Deletes expired sign-in sessions and refresh tokens once a day, so those
@@ -183,6 +198,7 @@ services:
       - jobmatch
 
   frontend:
+    image: ${JOBMATCH_IMAGE_PREFIX:-jobmatch}/jobmatch-frontend:${JOBMATCH_VERSION:-local}
     build:
       context: ./frontend
     ports:

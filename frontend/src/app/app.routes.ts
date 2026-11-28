@@ -19,6 +19,32 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'forgot-password',
+    title: 'Forgot password | JobMatch AI',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./pages/password-reset/forgot-password.page').then(
+        (module) => module.ForgotPasswordPage,
+      ),
+  },
+  {
+    // No guard: the link must work whether or not this browser is signed in.
+    path: 'reset-password',
+    title: 'Choose a new password | JobMatch AI',
+    loadComponent: () =>
+      import('./pages/password-reset/reset-password.page').then(
+        (module) => module.ResetPasswordPage,
+      ),
+  },
+  {
+    path: 'verify-email',
+    title: 'Confirm your email | JobMatch AI',
+    loadComponent: () =>
+      import('./pages/password-reset/verify-email.page').then(
+        (module) => module.VerifyEmailPage,
+      ),
+  },
+  {
     path: '',
     pathMatch: 'full',
     title: 'JobMatch AI · ATS CV checker and jobs in Tunisia',

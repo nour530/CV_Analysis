@@ -163,7 +163,9 @@ def test_database_pool_settings_are_applied() -> None:
     assert options["connect_args"] == {"connect_timeout": 4}
 
 
-def test_deployment_validation_rejects_sqlite_database() -> None:
+def test_deployment_validation_rejects_sqlite_database(monkeypatch) -> None:
+    # Set here, not inherited: CI also runs this suite on PostgreSQL.
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./production.db")
     settings = APISettings.from_env(
         {
             "APP_ENV": "production",

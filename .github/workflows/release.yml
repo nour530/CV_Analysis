@@ -1,0 +1,74 @@
+# Publishes versioned images to GitHub Container Registry when a release tag
+# is pushed (v1.2.3). Deploy and roll back by version: see RUNBOOK.md.
+name: Release images
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish images for ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PREFIX: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Only commits already on main are released: they went through a pull
+      # request and the full CI (tests on SQLite and PostgreSQL, audits).
+      - name: Check the tag points at a commit on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not on main. Merge first, then tag main."
+            exit 1
+          fi
+
+      - name: Read the version
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "prefix=$(echo "$PREFIX" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-engine
+          push: true
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
+          tags: |
+            ${{ steps.version.outputs.prefix }}/jobmatch-backend:${{ steps.version.outputs.version }}
+            ${{ steps.version.outputs.prefix }}/jobmatch-backend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+
+      - name: Build and push the frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ steps.version.outputs.prefix }}/jobmatch-frontend:${{ steps.version.outputs.version }}
+            ${{ steps.version.outputs.prefix }}/jobmatch-frontend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=frontend

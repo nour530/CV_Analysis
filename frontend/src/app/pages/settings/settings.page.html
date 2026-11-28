@@ -33,6 +33,18 @@
           </div>
         </div>
 
+        @if (emailUnverified()) {
+          <div class="alert alert--warning" role="status">
+            <app-icon name="alert" [size]="18" />
+            <p>
+              Your email isn't confirmed yet. Open the link we sent you, or
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="resending()" (click)="resendVerification()">
+                {{ resending() ? 'Sending…' : 'send a new link' }}
+              </button>
+            </p>
+          </div>
+        }
+
         <form class="stack preferences-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
           <div class="field">
             <label for="profile-name">Full name</label>

@@ -43,6 +43,9 @@ export class LoginPage {
         }),
       );
     }
+    if (queryParams.get('reset') === '1') {
+      this.notice.set('Your password is changed. Sign in with the new one.');
+    }
     if (queryParams.get('registered') === '1') {
       this.notice.set(
         'If this email was available, the account can now sign in.',

@@ -203,3 +203,18 @@
     padding-top: 2rem;
   }
 }
+
+.auth-forgot {
+  justify-self: end;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* One-column variant for the forgot, reset and confirm pages. */
+.auth-page--single {
+  grid-template-columns: 1fr;
+}
+
+.auth-page--single .auth-brand {
+  display: inline-flex;
+}

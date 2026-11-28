@@ -242,8 +242,20 @@ odd-numbered Node versions such as Node 25.
   external password-strength service provides equivalent coverage.
 - Registration returns a neutral `202` and does not start a session; clients
   then sign in. This avoids a direct registration account-existence oracle.
-  Email verification is not implemented, so combined register/login probing
-  remains a residual enumeration channel.
+  Registration sends a link to confirm the email address (valid 48 hours), and
+  "Forgot password?" sends a reset link (valid 30 minutes, single use, signs out
+  every session). The reset request answers the same whether or not the account
+  exists. Combined register/login probing remains a residual enumeration channel.
+- Email goes out over any SMTP server (Brevo, Mailjet, Gmail, your host's) once
+  `SMTP_HOST` is set; set `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `SMTP_FROM` and `APP_PUBLIC_URL` (the site address used in the links) too.
+  Without `SMTP_HOST`, no email leaves the server and reset links can't arrive.
+- Errors are reported to Sentry once `SENTRY_DSN` is set (the free plan is
+  enough). Request bodies, cookies, auth headers, query strings and user
+  identity are never sent, and emails and phone numbers are masked.
+- Releases are versioned images on GitHub Container Registry, published when a
+  `vX.Y.Z` tag is pushed on `main`. Deploying a version and rolling back are in
+  [RUNBOOK.md](RUNBOOK.md).
 
 ## Attribution
 

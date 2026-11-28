@@ -74,6 +74,7 @@
           @if (form.controls.password.touched && form.controls.password.invalid) {
             <span class="field-error">Enter your password.</span>
           }
+          <a class="auth-forgot" routerLink="/forgot-password">Forgot password?</a>
         </div>
 
         <button type="submit" class="btn btn--primary auth-submit" [disabled]="loading()">
