@@ -10,6 +10,7 @@ import { JobsPage } from './jobs.page';
 const FACETS: JobFacetsResponse = {
   total: 2,
   live: true,
+  max_age_days: 60,
   categories: [{ value: 'Engineering', count: 2 }],
   cities: [
     { value: 'Tunis', count: 1 },
@@ -127,6 +128,7 @@ describe('JobsPage', () => {
     expect(page.workplaceOptions().map((item) => item.value)).toEqual(['onsite', 'remote']);
     expect(page.categoryOptions()).toContain('Engineering');
     expect(fixture.nativeElement.textContent).toContain('Jobs in Tunisia');
+    expect(fixture.nativeElement.textContent).toContain('Only jobs posted in the last 60 days are shown.');
   });
 
   it('submits search, category, city and work-mode filters to the API', () => {

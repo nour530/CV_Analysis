@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -23,7 +23,7 @@ from app.services.jobs.sources import (
     load_source_configs,
     parse_datetime,
 )
-from app.services.jobs.sync import active_postings, sync_jobs
+from app.services.jobs.sync import active_postings, listed_postings, sync_jobs
 from app.services.jobs.text import employment_label, html_to_text
 from app.services.jobs.types import FetchedJob, JobSourceError, make_posting_id
 
@@ -100,6 +100,11 @@ class StaticSource:
         return list(self.jobs)
 
 
+# Relative to today: the job list hides postings older than JOBS_MAX_AGE_DAYS,
+# so a fixed date would make these tests fail once it is old enough.
+RECENT = (datetime.now(timezone.utc) - timedelta(days=3)).replace(tzinfo=None, microsecond=0)
+
+
 def _job(external_id: str, *, title="Data Analyst", description=None, version="v1") -> FetchedJob:
     return FetchedJob(
         source="static",
@@ -114,7 +119,7 @@ def _job(external_id: str, *, title="Data Analyst", description=None, version="v
         version=version,
         city="Tunis",
         country_code="tn",
-        posted_at=datetime(2026, 11, 1),
+        posted_at=RECENT,
     )
 
 
@@ -394,7 +399,7 @@ def test_jobs_api_serves_live_postings(tmp_path) -> None:
         assert body["total"] == 2
         job = body["jobs"][0]
         assert job["company"] == "ACME" and job["apply_url"].startswith("https://example.com/")
-        assert job["source"] == "static" and job["posted_at"].startswith("2026-11-01")
+        assert job["source"] == "static" and job["posted_at"].startswith(RECENT.date().isoformat())
 
         facets = client.get("/api/v1/jobs/facets").json()
         assert facets["live"] is True and facets["total"] == 2
@@ -469,3 +474,35 @@ def test_job_list_carries_mentioned_skills_and_a_readable_job_type(tmp_path) -> 
     assert job["required_skills"] == [] and job["preferred_skills"] == []
     assert {"Python", "SQL"} <= set(job["other_skills"])
     assert job["employment_type"] == "Full-time"
+
+
+def test_job_list_hides_postings_older_than_the_age_limit(tmp_path) -> None:
+    from dataclasses import replace
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    fresh = replace(_job("fresh", title="Fresh role"), posted_at=now - timedelta(days=10))
+    stale = replace(_job("stale", title="Stale role"), posted_at=now - timedelta(days=400))
+    undated = replace(_job("undated", title="Undated role"), posted_at=None)
+    with get_session_factory()() as db:
+        sync_jobs(db, [StaticSource([fresh, stale, undated])])
+        titles = lambda days: sorted(r.title for r in listed_postings(db, max_age_days=days))
+        assert titles(60) == ["Fresh role", "Undated role"], "undated postings count from when they were first seen"
+        assert titles(0) == ["Fresh role", "Stale role", "Undated role"], "0 means no limit"
+        assert titles(60) == sorted(r.title for r in listed_postings(db, max_age_days=60, now=now))
+        later = now + timedelta(days=61)
+        assert [r.title for r in listed_postings(db, max_age_days=60, now=later)] == [], "jobs age out with time"
+
+    settings = APISettings(jobs_catalog_source="database", jobs_features_path=tmp_path / "none.csv")
+    assert settings.jobs_max_age_days == 60
+    app.dependency_overrides[get_api_settings] = lambda: settings
+    with TestClient(app) as client:
+        listed = {job["title"] for job in client.get("/api/v1/jobs").json()["jobs"]}
+        assert listed == {"Fresh role", "Undated role"}
+        facets = client.get("/api/v1/jobs/facets").json()
+        assert facets["total"] == 2 and facets["max_age_days"] == 60
+
+
+def test_job_age_limit_is_configurable() -> None:
+    assert APISettings.from_env({"APP_ENV": "test"}).jobs_max_age_days == 60
+    assert APISettings.from_env({"APP_ENV": "test", "JOBS_MAX_AGE_DAYS": "30"}).jobs_max_age_days == 30
+    assert APISettings.from_env({"APP_ENV": "test", "JOBS_MAX_AGE_DAYS": "0"}).jobs_max_age_days == 0

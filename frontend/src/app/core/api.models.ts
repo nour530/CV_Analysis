@@ -253,6 +253,8 @@ export interface FacetValue {
 export interface JobFacetsResponse {
   total: number;
   live: boolean;
+  /** Only postings from the last this-many days are listed; null means no limit. */
+  max_age_days?: number | null;
   categories: FacetValue[];
   cities: FacetValue[];
   companies: FacetValue[];

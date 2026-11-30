@@ -213,6 +213,9 @@ class APISettings:
     jobs_features_path: Path = DEFAULT_JOBS_FEATURES_PATH
     jobs_catalog_source: str = "database"
     jobs_catalog_refresh_seconds: int = 300
+    # Postings older than this are not shown (0 = no limit). Boards keep some
+    # postings open for years without an expiry date.
+    jobs_max_age_days: int = 60
     job_sources_path: Path = DEFAULT_JOB_SOURCES_PATH
     allow_remote_llm_analysis: bool = False
     cors_origins: tuple[str, ...] = ("http://localhost:4200",)
@@ -392,6 +395,13 @@ class APISettings:
                 300,
                 minimum=10,
                 maximum=86_400,
+            ),
+            jobs_max_age_days=_bounded_int(
+                env,
+                "JOBS_MAX_AGE_DAYS",
+                60,
+                minimum=0,
+                maximum=3650,
             ),
             job_sources_path=(
                 Path(sources_path) if sources_path else DEFAULT_JOB_SOURCES_PATH

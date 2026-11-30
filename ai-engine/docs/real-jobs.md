@@ -76,6 +76,13 @@ The output is one JSON line with per-source counts and errors. The exit code is
 - `dataset`: the research dataset only (tests and offline research).
 - `auto`: accepted so older `.env` files keep working; it now means `database`.
 
+Only recent postings are listed: `JOBS_MAX_AGE_DAYS` (default 60; `0` turns
+the limit off). Job boards keep some postings open for years and give no expiry
+date, so age is judged by the posting date, or by when the app first saw the
+posting if the board gives none. The jobs page says which limit applies, and
+postings drop out on their own as they age. Matching, recommendations and the
+career assistant use the same list.
+
 The API caches the catalog and checks the database every
 `JOBS_CATALOG_REFRESH_SECONDS` (default 300). The catalog and its TF-IDF fit
 are rebuilt only when the set of active postings changed.

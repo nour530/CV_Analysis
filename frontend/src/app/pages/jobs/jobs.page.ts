@@ -49,8 +49,13 @@ export class JobsPage {
   readonly cityOptions = signal<FacetValue[]>([]);
   readonly workplaceOptions = signal<FacetValue[]>([]);
   readonly postedAgo = postedAgo;
-  readonly description =
-    'Current openings from real employers, refreshed every few hours. Filter by city or work mode, then match your CV or apply directly.';
+  /** The API only lists postings from the last this-many days (null: no limit). */
+  readonly maxAgeDays = signal<number | null>(null);
+  readonly description = computed(() => {
+    const days = this.maxAgeDays();
+    const recent = days ? ` Only jobs posted in the last ${days} days are shown.` : '';
+    return `Current openings from real employers, refreshed every few hours.${recent} Filter by city or work mode, then match your CV or apply directly.`;
+  });
   /** Whether the last list request had any filter, so an empty result can say why. */
   readonly filtered = signal(false);
   readonly workplaceLabel = workplaceLabel;
@@ -126,6 +131,7 @@ export class JobsPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (facets) => {
+          this.maxAgeDays.set(facets.max_age_days ?? null);
           this.cityOptions.set(facets.cities.slice(0, 30));
           this.workplaceOptions.set(
             facets.workplaces.filter((item) => item.value !== 'unknown'),
