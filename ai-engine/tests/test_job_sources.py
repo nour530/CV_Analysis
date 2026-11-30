@@ -24,7 +24,7 @@ from app.services.jobs.sources import (
     parse_datetime,
 )
 from app.services.jobs.sync import active_postings, sync_jobs
-from app.services.jobs.text import html_to_text
+from app.services.jobs.text import employment_label, html_to_text
 from app.services.jobs.types import FetchedJob, JobSourceError, make_posting_id
 
 LONG_TEXT = (
@@ -165,6 +165,27 @@ def test_smartrecruiters_fetches_details_only_for_new_versions() -> None:
     unchanged = source.fetch({"111": job.version})
     assert unchanged[0].description is None
     assert not any("/postings/111" in url for url in calls)
+
+
+def test_smartrecruiters_skills_under_qualifications_count_as_required() -> None:
+    """The section heading is the cue: without it, skills listed under
+    "Qualifications" were filed as merely mentioned, and the job card said
+    "No skills detected"."""
+    routes = _smartrecruiters_routes()
+    detail = routes["https://api.smartrecruiters.com/v1/companies/ACME/postings/111"]
+    detail["jobAd"]["sections"]["jobDescription"] = {
+        "title": "Description du poste",
+        "text": "<p>En tant que technicien support vous diagnostiquez les incidents.</p>",
+    }
+    detail["jobAd"]["sections"]["qualifications"] = {
+        "title": "Qualifications",
+        "text": "<ul><li>Vous parlez aisément le Français et l'Anglais</li></ul>",
+    }
+    source = SmartRecruitersSource(client=_client(routes), company="ACME")
+    with get_session_factory()() as db:
+        sync_jobs(db, [source])
+        (row,) = active_postings(db)
+    assert {"English", "French"} <= set(row.required_skills), (row.required_skills, row.other_skills)
 
 
 def test_recruitee_lever_and_ashby_filter_to_tunisia() -> None:
@@ -411,3 +432,40 @@ def test_settings_reject_unknown_catalog_source() -> None:
                 "JOBS_CATALOG_SOURCE": "scrape",
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("raw", "label"),
+    [
+        ("FullTime", "Full-time"),
+        ("fulltime_permanent", "Full-time"),
+        ("full_time", "Full-time"),
+        ("fulltime_fixed_term", "Fixed-term"),
+        ("Intern", "Internship"),
+        ("contract", "Contract"),
+        ("freelance", "Freelance"),
+        ("Volunteer_work", "Volunteer work"),
+        (None, None),
+        ("  ", None),
+    ],
+)
+def test_job_types_from_different_boards_read_the_same(raw, label) -> None:
+    assert employment_label(raw) == label
+
+
+def test_job_list_carries_mentioned_skills_and_a_readable_job_type(tmp_path) -> None:
+    from dataclasses import replace
+
+    mentioned_only = replace(
+        _job("9", description="Au quotidien, l'équipe travaille avec Python et SQL sur des tableaux de bord. " * 3),
+        employment_type="fulltime_permanent",
+    )
+    with get_session_factory()() as db:
+        sync_jobs(db, [StaticSource([mentioned_only])])
+    settings = APISettings(jobs_catalog_source="database", jobs_features_path=tmp_path / "none.csv")
+    app.dependency_overrides[get_api_settings] = lambda: settings
+    with TestClient(app) as client:
+        (job,) = client.get("/api/v1/jobs").json()["jobs"]
+    assert job["required_skills"] == [] and job["preferred_skills"] == []
+    assert {"Python", "SQL"} <= set(job["other_skills"])
+    assert job["employment_type"] == "Full-time"

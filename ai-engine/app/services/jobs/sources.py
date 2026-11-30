@@ -180,9 +180,14 @@ class SmartRecruitersSource(_HttpSource):
                         )
                     )
                 )
+                # Headings are kept: "Qualifications" is what tells the skill
+                # extractor that the skills under it are required.
                 skills_text = join_sections(
                     *(
-                        (None, (sections.get(key) or {}).get("text"))
+                        (
+                            _str((sections.get(key) or {}).get("title")) or None,
+                            (sections.get(key) or {}).get("text"),
+                        )
                         for key in ("jobDescription", "qualifications")
                     )
                 )

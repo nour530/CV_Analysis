@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterable
 
 from app.schemas.hybrid_match import JobProfile, JobRequirement
+from app.services.jobs.text import employment_label
 from app.services.nlp.embeddings import LocalTfidfEmbedder
 from app.services.nlp.skills import LocalSkillExtractor, normalize_skill_key, strip_accents
 
@@ -192,7 +193,7 @@ class JobCatalog:
                     city=row.city,
                     country_code=row.country_code,
                     workplace=row.workplace,
-                    employment_type=row.employment_type,
+                    employment_type=employment_label(row.employment_type),
                     experience_level=row.experience_level,
                     salary_text=row.salary_text,
                     apply_url=row.apply_url,

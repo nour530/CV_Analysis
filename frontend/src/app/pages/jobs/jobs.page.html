@@ -188,6 +188,12 @@
                 <span class="tag">{{ skill }}</span>
               }
             </div>
+          } @else if (job.other_skills?.length) {
+            <div class="chip-list" aria-label="Skills mentioned">
+              @for (skill of job.other_skills!.slice(0, 5); track skill) {
+                <span class="tag">{{ skill }}</span>
+              }
+            </div>
           } @else {
             <p class="muted small">No skills detected in this posting.</p>
           }

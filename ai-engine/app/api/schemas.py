@@ -79,6 +79,8 @@ class JobSummary(StrictSchema):
     description_excerpt: str = Field(default="", max_length=600)
     required_skills: list[str] = Field(default_factory=list, max_length=200)
     preferred_skills: list[str] = Field(default_factory=list, max_length=200)
+    # Skills the posting mentions without saying whether they are required.
+    other_skills: list[str] = Field(default_factory=list, max_length=200)
     company: str | None = Field(default=None, max_length=200)
     company_logo_url: str | None = Field(default=None, max_length=1000)
     location: str | None = Field(default=None, max_length=300)
