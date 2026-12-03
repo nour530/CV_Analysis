@@ -53,6 +53,12 @@ class DatabaseSettings:
         configured = (env.get("DATABASE_URL") or "").strip()
         if configured:
             url = configured
+            # Hosted Postgres (Neon, Render, Heroku) hands out postgres:// or
+            # postgresql:// links; this app uses the psycopg 3 driver.
+            for prefix in ("postgres://", "postgresql://"):
+                if url.startswith(prefix):
+                    url = "postgresql+psycopg://" + url[len(prefix):]
+                    break
         else:
             if app_env == "production":
                 raise APIConfigurationError(
