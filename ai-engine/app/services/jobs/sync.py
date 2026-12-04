@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import JobPosting, utcnow
@@ -272,6 +272,20 @@ def sync_jobs(
         db.scalars(select(JobPosting.id).where(JobPosting.is_active.is_(True))).all()
     )
     return result
+
+
+def listed_postings(db: Session, *, max_age_days: int, now: datetime | None = None) -> list[JobPosting]:
+    """Open postings fresh enough to show people. Job boards keep some
+    postings open for years and give no expiry date, so age is judged by the
+    posting date, or by when the app first saw it when the board gives none.
+    ``max_age_days`` 0 shows every open posting."""
+    query = select(JobPosting).where(JobPosting.is_active.is_(True))
+    if max_age_days > 0:
+        cutoff = (now or datetime.now(timezone.utc).replace(tzinfo=None)) - timedelta(days=max_age_days)
+        query = query.where(func.coalesce(JobPosting.posted_at, JobPosting.first_seen_at) >= cutoff)
+    return list(
+        db.scalars(query.order_by(JobPosting.posted_at.desc().nulls_last(), JobPosting.id))
+    )
 
 
 def active_postings(db: Session) -> list[JobPosting]:

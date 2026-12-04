@@ -14,7 +14,7 @@ from app.core.logging import get_llm_logger, log_llm_event
 from app.core.rate_limit import enforce_rate_limit
 from app.db.session import get_session_factory
 from app.services.job_catalog import JobCatalog
-from app.services.jobs.sync import active_postings
+from app.services.jobs.sync import listed_postings
 from app.services.llm.base import LLMProvider
 from app.services.llm.exceptions import LLMConfigurationError
 from app.services.llm.factory import create_llm_provider
@@ -66,7 +66,7 @@ class _LiveCatalogCache:
         with self._lock:
             self.catalog, self.signature, self.checked_at = None, None, 0.0
 
-    def get(self, refresh_seconds: int) -> JobCatalog:
+    def get(self, refresh_seconds: int, max_age_days: int = 0) -> JobCatalog:
         now = time.monotonic()
         if self.catalog is not None and now - self.checked_at < refresh_seconds:
             return self.catalog
@@ -75,7 +75,7 @@ class _LiveCatalogCache:
                 return self.catalog
             try:
                 with get_session_factory()() as db:
-                    rows = active_postings(db)
+                    rows = listed_postings(db, max_age_days=max_age_days)
                     digest = hashlib.sha256(
                         "|".join(f"{row.id}:{row.content_hash}" for row in rows).encode()
                     ).hexdigest()
@@ -108,7 +108,7 @@ def get_job_catalog(
     users in its place. ``dataset`` serves it on purpose, for tests and research."""
     if settings.jobs_catalog_source == "dataset":
         return _catalog_for_path(str(settings.jobs_features_path))
-    return _LIVE_CATALOG.get(settings.jobs_catalog_refresh_seconds)
+    return _LIVE_CATALOG.get(settings.jobs_catalog_refresh_seconds, settings.jobs_max_age_days)
 
 
 @lru_cache(maxsize=4)

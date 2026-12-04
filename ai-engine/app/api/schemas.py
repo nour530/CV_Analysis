@@ -104,6 +104,8 @@ class FacetValue(StrictSchema):
 class JobFacetsResponse(StrictSchema):
     total: int = Field(ge=0)
     live: bool
+    # Only postings from the last this-many days are listed; None means no limit.
+    max_age_days: int | None = Field(default=None, ge=1)
     categories: list[FacetValue] = Field(default_factory=list, max_length=100)
     cities: list[FacetValue] = Field(default_factory=list, max_length=100)
     companies: list[FacetValue] = Field(default_factory=list, max_length=100)

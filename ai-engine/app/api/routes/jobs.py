@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from app.api.dependencies import get_job_catalog, get_matching_application_service
+from app.api.dependencies import get_api_settings, get_job_catalog, get_matching_application_service
 from app.api.presenters import job_summary
 from app.api.schemas import (
     FacetValue,
@@ -10,6 +10,7 @@ from app.api.schemas import (
     JobFacetsResponse,
     JobListResponse,
 )
+from app.api.settings import APISettings
 from app.services.job_catalog import JobCatalog
 from app.services.matching.application import MatchingApplicationService
 
@@ -53,12 +54,20 @@ def list_jobs(
     response_model=JobFacetsResponse,
     summary="Filter values with counts for the job catalog",
 )
-def job_facets(catalog: JobCatalog = Depends(get_job_catalog)) -> JobFacetsResponse:
+def job_facets(
+    catalog: JobCatalog = Depends(get_job_catalog),
+    settings: APISettings = Depends(get_api_settings),
+) -> JobFacetsResponse:
     facets = catalog.facets()
     jobs = catalog.all_jobs()
     return JobFacetsResponse(
         total=len(jobs),
         live=bool(jobs) and jobs[0].source != "dataset",
+        max_age_days=(
+            settings.jobs_max_age_days
+            if settings.jobs_catalog_source != "dataset" and settings.jobs_max_age_days > 0
+            else None
+        ),
         **{
             name: [FacetValue(value=value[:200], count=count) for value, count in values]
             for name, values in facets.items()
