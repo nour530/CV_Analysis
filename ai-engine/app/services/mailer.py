@@ -12,6 +12,13 @@ message leaves the server (the endpoints still answer the same way).
     SMTP_STARTTLS=true
     APP_PUBLIC_URL=https://jobmatch.example.com   # links in emails point here
 
+On hosts that block outbound SMTP ports (Render's free plan blocks 25, 465
+and 587), send through Brevo's HTTPS API instead; it takes priority over SMTP
+when its key is set:
+
+    BREVO_API_KEY=...              # from the environment, never committed
+    SMTP_FROM="JobMatch AI <you@example.com>"   # a sender verified in Brevo
+
 Message bodies carry single-use links. They are never logged.
 """
 
@@ -24,13 +31,17 @@ import ssl
 from collections.abc import Mapping
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import parseaddr
 from functools import lru_cache
 from typing import Protocol
+
+import httpx
 
 logger = logging.getLogger("jobmatch.mail")
 
 DEFAULT_SENDER = "JobMatch AI <no-reply@localhost>"
 DEFAULT_PUBLIC_URL = "http://localhost:4200"
+BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,10 +54,11 @@ class MailSettings:
     starttls: bool = True
     public_url: str = DEFAULT_PUBLIC_URL
     timeout_seconds: int = 20
+    brevo_api_key: str = ""
 
     @property
     def enabled(self) -> bool:
-        return bool(self.host)
+        return bool(self.host or self.brevo_api_key)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> MailSettings:
@@ -63,6 +75,7 @@ class MailSettings:
             sender=(env.get("SMTP_FROM") or DEFAULT_SENDER).strip(),
             starttls=(env.get("SMTP_STARTTLS") or "true").strip().casefold() not in {"0", "false", "no", "off"},
             public_url=(env.get("APP_PUBLIC_URL") or DEFAULT_PUBLIC_URL).strip().rstrip("/"),
+            brevo_api_key=(env.get("BREVO_API_KEY") or "").strip(),
         )
 
 
@@ -78,7 +91,10 @@ class SmtpMailer:
 
     def send(self, *, to: str, subject: str, text: str) -> None:
         if not self.settings.enabled:
-            logger.info("mail_disabled subject=%r (set SMTP_HOST to send email)", subject)
+            logger.info("mail_disabled subject=%r (set BREVO_API_KEY or SMTP_HOST to send email)", subject)
+            return
+        if self.settings.brevo_api_key:
+            self._send_brevo(to=to, subject=subject, text=text)
             return
         message = EmailMessage()
         message["From"] = self.settings.sender
@@ -100,6 +116,37 @@ class SmtpMailer:
             logger.error("mail_send_failed subject=%r error=%s", subject, type(exc).__name__)
             return
         logger.info("mail_sent subject=%r", subject)
+
+    def _send_brevo(self, *, to: str, subject: str, text: str) -> None:
+        name, address = parseaddr(self.settings.sender)
+        sender = {"email": address or self.settings.sender}
+        if name:
+            sender["name"] = name
+        try:
+            response = httpx.post(
+                BREVO_SEND_URL,
+                headers={"api-key": self.settings.brevo_api_key, "accept": "application/json"},
+                json={
+                    "sender": sender,
+                    "to": [{"email": to}],
+                    "subject": subject,
+                    "textContent": text,
+                },
+                timeout=self.settings.timeout_seconds,
+            )
+        except httpx.HTTPError as exc:
+            logger.error("mail_send_failed provider=brevo subject=%r error=%s", subject, type(exc).__name__)
+            return
+        if response.status_code >= 400:
+            # Brevo's error body names the problem (e.g. an unverified sender); it holds no secret.
+            logger.error(
+                "mail_send_failed provider=brevo subject=%r status=%s detail=%s",
+                subject,
+                response.status_code,
+                response.text[:300],
+            )
+            return
+        logger.info("mail_sent provider=brevo subject=%r", subject)
 
     def _deliver(self, smtp: smtplib.SMTP, message: EmailMessage) -> None:
         if self.settings.username:
