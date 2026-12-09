@@ -19,6 +19,11 @@ when its key is set:
     BREVO_API_KEY=...              # from the environment, never committed
     SMTP_FROM="JobMatch AI <you@example.com>"   # a sender verified in Brevo
 
+or through Mailjet's HTTPS API (used when its two keys are set and Brevo's is not):
+
+    MAILJET_API_KEY=...
+    MAILJET_SECRET_KEY=...         # from the environment, never committed
+
 Message bodies carry single-use links. They are never logged.
 """
 
@@ -42,6 +47,7 @@ logger = logging.getLogger("jobmatch.mail")
 DEFAULT_SENDER = "JobMatch AI <no-reply@localhost>"
 DEFAULT_PUBLIC_URL = "http://localhost:4200"
 BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email"
+MAILJET_SEND_URL = "https://api.mailjet.com/v3.1/send"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,10 +61,16 @@ class MailSettings:
     public_url: str = DEFAULT_PUBLIC_URL
     timeout_seconds: int = 20
     brevo_api_key: str = ""
+    mailjet_api_key: str = ""
+    mailjet_secret_key: str = ""
+
+    @property
+    def mailjet_enabled(self) -> bool:
+        return bool(self.mailjet_api_key and self.mailjet_secret_key)
 
     @property
     def enabled(self) -> bool:
-        return bool(self.host or self.brevo_api_key)
+        return bool(self.host or self.brevo_api_key or self.mailjet_enabled)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> MailSettings:
@@ -76,6 +88,8 @@ class MailSettings:
             starttls=(env.get("SMTP_STARTTLS") or "true").strip().casefold() not in {"0", "false", "no", "off"},
             public_url=(env.get("APP_PUBLIC_URL") or DEFAULT_PUBLIC_URL).strip().rstrip("/"),
             brevo_api_key=(env.get("BREVO_API_KEY") or "").strip(),
+            mailjet_api_key=(env.get("MAILJET_API_KEY") or "").strip(),
+            mailjet_secret_key=(env.get("MAILJET_SECRET_KEY") or "").strip(),
         )
 
 
@@ -91,10 +105,13 @@ class SmtpMailer:
 
     def send(self, *, to: str, subject: str, text: str) -> None:
         if not self.settings.enabled:
-            logger.info("mail_disabled subject=%r (set BREVO_API_KEY or SMTP_HOST to send email)", subject)
+            logger.info("mail_disabled subject=%r (set BREVO_API_KEY, MAILJET_API_KEY/MAILJET_SECRET_KEY or SMTP_HOST to send email)", subject)
             return
         if self.settings.brevo_api_key:
             self._send_brevo(to=to, subject=subject, text=text)
+            return
+        if self.settings.mailjet_enabled:
+            self._send_mailjet(to=to, subject=subject, text=text)
             return
         message = EmailMessage()
         message["From"] = self.settings.sender
@@ -116,6 +133,41 @@ class SmtpMailer:
             logger.error("mail_send_failed subject=%r error=%s", subject, type(exc).__name__)
             return
         logger.info("mail_sent subject=%r", subject)
+
+    def _send_mailjet(self, *, to: str, subject: str, text: str) -> None:
+        name, address = parseaddr(self.settings.sender)
+        sender = {"Email": address or self.settings.sender}
+        if name:
+            sender["Name"] = name
+        try:
+            response = httpx.post(
+                MAILJET_SEND_URL,
+                auth=(self.settings.mailjet_api_key, self.settings.mailjet_secret_key),
+                json={
+                    "Messages": [
+                        {
+                            "From": sender,
+                            "To": [{"Email": to}],
+                            "Subject": subject,
+                            "TextPart": text,
+                        }
+                    ]
+                },
+                timeout=self.settings.timeout_seconds,
+            )
+        except httpx.HTTPError as exc:
+            logger.error("mail_send_failed provider=mailjet subject=%r error=%s", subject, type(exc).__name__)
+            return
+        if response.status_code >= 400:
+            # Mailjet's error body names the problem (e.g. an unverified sender); it holds no secret.
+            logger.error(
+                "mail_send_failed provider=mailjet subject=%r status=%s detail=%s",
+                subject,
+                response.status_code,
+                response.text[:300],
+            )
+            return
+        logger.info("mail_sent provider=mailjet subject=%r", subject)
 
     def _send_brevo(self, *, to: str, subject: str, text: str) -> None:
         name, address = parseaddr(self.settings.sender)
