@@ -19,11 +19,12 @@ import { formatDateTime } from '../../core/formatters';
 import { WorkspaceStore } from '../../core/workspace.store';
 import { IconComponent } from '../../shared/components/icon/icon';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
+import { PasswordToggleComponent } from '../../shared/components/password-toggle/password-toggle';
 
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [PasswordToggleComponent, 
     ReactiveFormsModule,
     IconComponent,
     PageHeaderComponent,
