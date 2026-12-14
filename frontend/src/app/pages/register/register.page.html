@@ -72,13 +72,15 @@
 
         <div class="field">
           <label for="register-password">Password</label>
-          <input
-            id="register-password"
-            class="input"
-            type="password"
-            formControlName="password"
-            autocomplete="new-password"
-          />
+          <app-password-toggle>
+            <input
+              id="register-password"
+              class="input"
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+          </app-password-toggle>
           <span class="hint">
             Use 12–128 characters with at least three of: lowercase, uppercase,
             numbers, and symbols.
@@ -90,13 +92,15 @@
 
         <div class="field">
           <label for="register-confirm">Confirm password</label>
-          <input
-            id="register-confirm"
-            class="input"
-            type="password"
-            formControlName="confirmPassword"
-            autocomplete="new-password"
-          />
+          <app-password-toggle>
+            <input
+              id="register-confirm"
+              class="input"
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+            />
+          </app-password-toggle>
           @if (
             form.controls.confirmPassword.touched &&
             (form.hasError('passwordsMismatch') ||
