@@ -11,11 +11,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, toApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { IconComponent } from '../../shared/components/icon/icon';
+import { PasswordToggleComponent } from '../../shared/components/password-toggle/password-toggle';
 
 @Component({
   selector: 'app-register-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [PasswordToggleComponent, ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './register.page.html',
   styleUrl: './register.page.css',
 })
