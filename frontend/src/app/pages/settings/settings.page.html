@@ -212,36 +212,42 @@
         <form class="stack preferences-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
           <div class="field">
             <label for="current-password">Current password</label>
-            <input
-              id="current-password"
-              class="input"
-              type="password"
-              formControlName="currentPassword"
-              autocomplete="current-password"
-            />
+            <app-password-toggle>
+              <input
+                id="current-password"
+                class="input"
+                type="password"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+              />
+            </app-password-toggle>
           </div>
 
           <div class="form-grid">
             <div class="field">
               <label for="new-password">New password</label>
-              <input
-                id="new-password"
-                class="input"
-                type="password"
-                formControlName="newPassword"
-                autocomplete="new-password"
-              />
+              <app-password-toggle>
+                <input
+                  id="new-password"
+                  class="input"
+                  type="password"
+                  formControlName="newPassword"
+                  autocomplete="new-password"
+                />
+              </app-password-toggle>
               <span class="hint">At least 12 characters, mixing upper and lower case, numbers or symbols.</span>
             </div>
             <div class="field">
               <label for="confirm-password">Confirm new password</label>
-              <input
-                id="confirm-password"
-                class="input"
-                type="password"
-                formControlName="confirmPassword"
-                autocomplete="new-password"
-              />
+              <app-password-toggle>
+                <input
+                  id="confirm-password"
+                  class="input"
+                  type="password"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                />
+              </app-password-toggle>
             </div>
           </div>
 
@@ -324,14 +330,16 @@
         <form class="stack" (submit)="$event.preventDefault(); deleteAccount()">
           <div class="field">
             <label for="delete-password">Current password</label>
-            <input
-              id="delete-password"
-              class="input"
-              type="password"
-              autocomplete="current-password"
-              [value]="deletePassword()"
-              (input)="deletePassword.set($any($event.target).value)"
-            />
+            <app-password-toggle>
+              <input
+                id="delete-password"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                [value]="deletePassword()"
+                (input)="deletePassword.set($any($event.target).value)"
+              />
+            </app-password-toggle>
           </div>
           <label class="checkbox">
             <input
