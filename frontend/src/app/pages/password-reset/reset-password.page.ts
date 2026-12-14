@@ -11,13 +11,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError, toApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { IconComponent } from '../../shared/components/icon/icon';
+import { PasswordToggleComponent } from '../../shared/components/password-toggle/password-toggle';
 
 const INVALID_LINK = 'reset_token_invalid';
 
 @Component({
   selector: 'app-reset-password-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [PasswordToggleComponent, ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './reset-password.page.html',
   styleUrl: '../login/login.page.css',
 })
